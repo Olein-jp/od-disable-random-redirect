@@ -34,10 +34,9 @@ jobs:
 
       - name: 配布用 ZIP を作成
         run: |
-          composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
           staging="$(mktemp -d)"
           mkdir "$staging/$PLUGIN_SLUG"
-          cp -R "${PLUGIN_SLUG}.php" README.md LICENSE vendor "$staging/$PLUGIN_SLUG/"
+          cp "${PLUGIN_SLUG}.php" readme.txt README.md LICENSE "$staging/$PLUGIN_SLUG/"
           cd "$staging"
           zip -qr "$GITHUB_WORKSPACE/${PLUGIN_SLUG}.zip" "$PLUGIN_SLUG"
 
