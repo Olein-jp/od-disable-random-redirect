@@ -1,0 +1,16 @@
+{
+    "name": "olein-jp/od-disable-random-redirect",
+    "description": "Disables WordPress URL guessing for 404 requests.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=7.4",
+        "inc2734/wp-github-plugin-updater": "^3.1.20"
+    },
+    "config": {
+        "platform": {
+            "php": "7.4.0"
+        },
+        "sort-packages": true
+    }
+}

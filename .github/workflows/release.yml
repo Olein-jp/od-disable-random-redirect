@@ -1,0 +1,55 @@
+name: パッケージの作成と配布
+
+'on':
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      PLUGIN_SLUG: od-disable-random-redirect
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: バージョンと PHP 構文を確認
+        run: |
+          version="$(sed -n 's/^ \* Version: //p' "${PLUGIN_SLUG}.php")"
+          if [[ "${RELEASE_TAG#v}" != "$version" ]]; then
+            printf 'タグ %s とプラグインのバージョン %s が一致しません。\n' "$RELEASE_TAG" "$version" >&2
+            exit 1
+          fi
+          php -l "${PLUGIN_SLUG}.php"
+
+      - name: 配布用 ZIP を作成
+        run: |
+          composer install --no-dev --prefer-dist --no-interaction --optimize-autoloader
+          staging="$(mktemp -d)"
+          mkdir "$staging/$PLUGIN_SLUG"
+          cp -R "${PLUGIN_SLUG}.php" README.md LICENSE vendor "$staging/$PLUGIN_SLUG/"
+          cd "$staging"
+          zip -qr "$GITHUB_WORKSPACE/${PLUGIN_SLUG}.zip" "$PLUGIN_SLUG"
+
+      - name: GitHub Releases に公開
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          asset="${PLUGIN_SLUG}.zip"
+          if assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"; then
+            if ! grep -Fxq "$asset" <<< "$assets"; then
+              gh release upload "$RELEASE_TAG" "$asset"
+            fi
+          else
+            gh release create "$RELEASE_TAG" "$asset" --verify-tag --generate-notes
+          fi
